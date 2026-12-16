@@ -134,7 +134,14 @@ final class LookPage {
                          + "the TV. Win+0 again gives the keyboard and mouse back to the laptop."
                          : "Use your Windows laptop's keyboard and mouse on the TV desktop with the realDeX Remote app.");
         };
-        remote.setOnCheckedChangeListener((b, on) -> { Remote.setEnabled(ctx, on); showRemote.run(); });
+        remote.setOnCheckedChangeListener((b, on) -> {
+            if (on && !Shell.ready(ctx)) {
+                android.widget.Toast.makeText(ctx, "Stellar isn't connected. Start Stellar, then reopen realDeX.",
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+            Remote.setEnabled(ctx, on);
+            showRemote.run();
+        });
         renew.setOnClickListener(v -> { Desk.bounce(v); Remote.newCode(ctx); showRemote.run(); });
         showRemote.run();
         view.addView(lap);

@@ -18,6 +18,7 @@ Cast your phone to a TV the normal way (Miracast / Screen Cast), open realDeX, a
 - **Control Centre**: brightness, volume, Wi-Fi, Bluetooth, mobile data, airplane mode, Do Not Disturb, flashlight, battery saver, location, dark theme, auto-rotate, media controls, TV screenshots.
 - **Material You**: follows your phone's wallpaper colors; themed icons like your home screen.
 - **Mouse and keyboard on the TV**: plug them into the phone (USB-C / Bluetooth), or use your **Windows laptop's** keyboard and mouse with **realDeX Remote** (press **Win+0** to switch).
+- **Win key**: on a keyboard (plugged in or via realDeX Remote), tap Win for the Start menu, hold it for the assistant.
 - **On/off switch**: turn realDeX off when you just want plain mirroring.
 
 ## Requirements
@@ -52,6 +53,7 @@ Use your PC's keyboard and mouse on the TV desktop.
 1. On the phone: realDeX → Settings → **Laptop control** → on. It shows the phone's address and a 6-digit code.
 2. On the PC: run `realDeX Remote.exe` (from Releases), type the address and code, **Connect**.
 3. Press **Win+0**: the keyboard and mouse now control the TV. Press **Win+0** again to get them back.
+4. While controlling the TV: tap **Win** to open the Start menu, hold **Win** for the assistant (Gemini). Win+other keys work as shortcuts.
 
 It creates a virtual USB keyboard and mouse on the phone (Linux UHID, through Stellar), so Android treats them like real ones. Phone and PC must be on the same Wi-Fi.
 

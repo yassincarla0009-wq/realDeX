@@ -46,7 +46,16 @@ final class Remote {
     private static String startCommand(Context c) {
         // setsid: fully detached, so it keeps running after this shell (and Stellar's process) exits
         return "CLASSPATH=" + c.getApplicationInfo().sourceDir + " setsid app_process / " + CLASS + " "
-                + PORT + " " + code(c) + " </dev/null >/dev/null 2>&1 &";
+                + PORT + " " + code(c) + " </dev/null >" + LOG + " 2>&1 &";
+    }
+
+    /** The server's output, for when something goes wrong. */
+    static final String LOG = "/data/local/tmp/realdex-remote.log";
+
+    /** Second way to start it, in a subshell, in case the first one gets cleaned up with Stellar's shell. */
+    private static String startCommandAlt(Context c) {
+        return "(CLASSPATH=" + c.getApplicationInfo().sourceDir + " setsid nohup app_process / " + CLASS + " "
+                + PORT + " " + code(c) + " </dev/null >>" + LOG + " 2>&1 &) ; sleep 1";
     }
 
     /** (Re)start the server, e.g. after a new code. */
@@ -55,6 +64,7 @@ final class Remote {
         // separate commands: a command line that mentions the server would match pkill/pgrep itself
         Shell.runAsync("pkill -f " + MATCH + "; sleep 0.3");
         Shell.runAsync(startCommand(c));
+        verifyLater(c);
     }
 
     /** Make sure it's running (called whenever the desktop opens). */
@@ -65,6 +75,16 @@ final class Remote {
             String running = Shell.run("pgrep -f " + MATCH);
             if (running == null || running.trim().isEmpty()) Shell.run(start);
         }).start();
+        verifyLater(c);
+    }
+
+    /** 1.5 s later: is it really running? If not, try the other way once. */
+    private static void verifyLater(final Context c) {
+        final String alt = startCommandAlt(c);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> new Thread(() -> {
+            String running = Shell.run("pgrep -f " + MATCH);
+            if (running == null || running.trim().isEmpty()) Shell.run(alt);
+        }).start(), 1500);
     }
 
     static void stop(Context c) {

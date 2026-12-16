@@ -144,6 +144,9 @@ namespace RealDexRemote
             Save();
             status.Text = "Connecting to " + address.Text.Trim() + "...";
             string host = address.Text.Trim(), pin = code.Text.Trim();
+            // people often paste "address:port" (e.g. the Wi-Fi debugging port); realDeX Remote always uses 7878
+            int colon = host.LastIndexOf(':');
+            if (colon > 0 && host.IndexOf(':') == colon) host = host.Substring(0, colon);
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string error = link.Open(host, 7878, pin);

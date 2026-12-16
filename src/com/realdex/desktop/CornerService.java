@@ -133,6 +133,68 @@ public class CornerService extends AccessibilityService {
     @Override
     public void onInterrupt() { }
 
+    // ------------------------------------------------------------------ Win / Meta key alone = Start menu
+
+    private boolean metaAlone, metaHeldFired;
+    private final Runnable metaHold = () -> {
+        // Win held on its own: the assistant (Gemini), like holding the power/home button on the phone
+        if (!metaAlone) return;
+        metaHeldFired = true;
+        openAssistant();
+    };
+
+    /**
+     * Sees hardware keys before apps and the system do. The Win/Meta key itself is kept away from Android
+     * (otherwise ColorOS opens the assistant on every press): a tap opens/closes the Start menu, a hold opens
+     * the assistant. Win+something still reaches apps as a shortcut (the Meta state rides on the other key).
+     */
+    @Override
+    protected boolean onKeyEvent(android.view.KeyEvent e) {
+        if (!Session.on(this) || taskbars.size() == 0) return false;   // desktop not in use: leave keys alone
+        int code = e.getKeyCode();
+        boolean meta = code == android.view.KeyEvent.KEYCODE_META_LEFT || code == android.view.KeyEvent.KEYCODE_META_RIGHT;
+        if (meta) {
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() == 0) {
+                    metaAlone = true;
+                    metaHeldFired = false;
+                    handler.removeCallbacks(metaHold);
+                    handler.postDelayed(metaHold, 500);
+                }
+            } else if (e.getAction() == android.view.KeyEvent.ACTION_UP) {
+                handler.removeCallbacks(metaHold);
+                if (metaAlone && !metaHeldFired) {
+                    final TaskbarHost tb = taskbars.valueAt(0);
+                    handler.post(tb::toggleMenu);
+                }
+                metaAlone = false;
+            }
+            return true;   // Android never sees the Win key itself
+        }
+        if (e.getAction() == android.view.KeyEvent.ACTION_DOWN && metaAlone) {
+            metaAlone = false;   // Win+key: a shortcut, not Start or the assistant
+            handler.removeCallbacks(metaHold);
+        }
+        return false;
+    }
+
+    private void openAssistant() {
+        closeMenus();
+        int display = taskbars.size() > 0 ? taskbars.keyAt(0) : Display.DEFAULT_DISPLAY;
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_ASSIST)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+        o.setLaunchDisplayId(display);
+        try {
+            startActivity(i, o.toBundle());
+        } catch (Exception e) {
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VOICE_COMMAND)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), o.toBundle());
+            } catch (Exception ignored) { }
+        }
+    }
+
     /** realDeX switched off: take everything off the TV. */
     private void clearAll() {
         for (int i = 0; i < taskbars.size(); i++) taskbars.valueAt(i).destroy();
