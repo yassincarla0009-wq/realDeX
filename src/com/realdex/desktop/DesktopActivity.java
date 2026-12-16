@@ -362,6 +362,11 @@ public class DesktopActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // After the TV reconnects, Android can move this same desktop onto the new TV display instead of creating
+        // a new one, so onCreate doesn't run again; the disconnect switched the session off, which would leave
+        // the desktop with no taskbar. Showing on the TV means the desktop is in use: switch it back on.
+        if (!Session.on(this) && !Session.off(this) && getDisplay() != null
+                && getDisplay().getDisplayId() != android.view.Display.DEFAULT_DISPLAY) Session.start(this);
         // the desktop is singleInstance: reopening it from the phone doesn't run onCreate again
         if (getDisplay() != null) Shell.setUpDisplay(this, getDisplay().getDisplayId());
         ensureTaskbar();
