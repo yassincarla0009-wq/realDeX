@@ -181,6 +181,8 @@ final class TaskbarHost {
         clock.setPadding(desk.dp(12), 0, 0, 0);
         time = desk.text("", 14, Desk.TEXT);
         date = desk.text("", 11, Desk.TEXT_DIM);
+        time.setSingleLine(true);
+        date.setSingleLine(true);
         clock.addView(time);
         clock.addView(date);
         tray.addView(clock);
@@ -194,6 +196,7 @@ final class TaskbarHost {
         lp.windowAnimations = 0;
         try { wm.addView(taskbar, lp); } catch (Exception e) { taskbar = null; return; }
         desk.riseIn(taskbar, 250);
+        fitTaskbar();
 
         batteryReceiver = new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) { updateTray(); }
@@ -248,6 +251,25 @@ final class TaskbarHost {
             runningBox.removeViewAt(0);
         }
         for (Slot s : slots.values()) s.state(running.contains(s.pkg), s.pkg.equals(active));
+        fitTaskbar();
+    }
+
+    /**
+     * Give the taskbar window exactly the width its contents need. (Left to "wrap content", Android sizes small
+     * floating windows like dialogs and squashes the clock once open apps are added.)
+     */
+    private void fitTaskbar() {
+        if (taskbar == null) return;
+        taskbar.post(() -> {
+            if (taskbar == null || !taskbar.isAttachedToWindow()) return;
+            int unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+            taskbar.measure(unspecified, unspecified);
+            WindowManager.LayoutParams lp = (WindowManager.LayoutParams) taskbar.getLayoutParams();
+            int w = taskbar.getMeasuredWidth();
+            if (lp.width == w) return;
+            lp.width = w;
+            try { wm.updateViewLayout(taskbar, lp); } catch (Exception ignored) { }
+        });
     }
 
     /** Where an app's icon is on screen (for the minimize animation), or the middle of the taskbar. */
@@ -297,6 +319,7 @@ final class TaskbarHost {
         Date now = new Date();
         time.setText(DateFormat.getTimeInstance(DateFormat.SHORT).format(now));
         date.setText(android.text.format.DateFormat.format("EEE d MMM", now));
+        fitTaskbar();
 
         Intent b = ctx.getApplicationContext().registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (b != null) {

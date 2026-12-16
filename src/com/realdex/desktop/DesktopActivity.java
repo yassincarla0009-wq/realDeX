@@ -105,6 +105,9 @@ public class DesktopActivity extends Activity {
         super.onCreate(saved);
         if (Session.off(this)) { finishAndRemoveTask(); return; }   // realDeX is switched off in the app
         Session.start(this);
+        // The desktop never takes focus: clicking the wallpaper or an icon must not pull the desktop in front of
+        // the open windows (on a PC the desktop always stays behind). Clicks still work, focus just stays put.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
         current = new java.lang.ref.WeakReference<>(this);
         Display display = getDisplay();
         desk = new Desk(this, display.getDisplayId());

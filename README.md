@@ -6,9 +6,19 @@ Cast your phone to a TV the normal way (Miracast / Screen Cast), open realDeX, a
 
 ![realDeX desktop on a TV](docs/desktop.png)
 
-| Start menu | Control Centre |
+## Screenshots
+
+**Floating windows** with rounded corners, open apps on the taskbar (dots), and the tray clock:
+
+![Floating windows](docs/windows.png)
+
+| Start menu (search, drag apps to the desktop) | Control Centre (really controls the phone) |
 |---|---|
 | ![Start menu](docs/start-menu.png) | ![Control Centre](docs/control-centre.png) |
+
+| Right-click the desktop | The phone app: Setup and Settings |
+|---|---|
+| ![Right-click menu](docs/right-click-menu.png) | <img src="docs/phone-setup.png" width="49%"> <img src="docs/phone-settings.png" width="49%"> |
 
 ## What you get
 
