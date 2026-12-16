@@ -24,6 +24,7 @@ final class Session {
         stop(c);
         DesktopActivity.finishIfAlive();
         Shell.inputBackToPhone(c);
+        Remote.stop(c);
         CornerService.poke();
     }
 

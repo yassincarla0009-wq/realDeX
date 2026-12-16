@@ -114,6 +114,9 @@ public class CornerService extends AccessibilityService {
             @Override public void onDisplayRemoved(int id) {
                 // casting stopped: don't leave the mouse and keyboard stuck on a TV that's gone
                 Shell.inputBackToPhone(CornerService.this);
+                // and remove the laptop's virtual keyboard/mouse, or the phone keeps thinking a keyboard is
+                // plugged in (no on-screen keyboard). It starts again on the next cast if Laptop control is on.
+                Remote.stop(CornerService.this);
                 Session.stop(CornerService.this);
                 TaskbarHost t = taskbars.get(id);
                 if (t != null) { t.destroy(); taskbars.remove(id); }
