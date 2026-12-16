@@ -282,6 +282,8 @@ namespace RealDexRemote
         int dx, dy, wheel, hwheel, buttons;
         bool mouseDirty;
         readonly Queue<byte[]> keyReports = new Queue<byte[]>();
+        // every button change gets its own frame, in order, so a quick click (press + release) is never merged away
+        readonly Queue<byte[]> mouseFrames = new Queue<byte[]>();
         volatile bool connected;
 
         public event EventHandler Changed;
@@ -336,8 +338,14 @@ namespace RealDexRemote
             lock (gate)
             {
                 dx += moveX; dy += moveY; wheel += wheelSteps; hwheel += panSteps;
-                if (newButtons != buttons) { buttons = newButtons; }
-                mouseDirty = true;
+                if (newButtons != buttons)
+                {
+                    // send the movement so far with the old buttons, then the change itself
+                    FlushMovement(mouseFrames);
+                    buttons = newButtons;
+                    mouseFrames.Enqueue(Frame(buttons, 0, 0, 0, 0));
+                }
+                else mouseDirty = true;
             }
             wake.Set();
         }
@@ -360,18 +368,13 @@ namespace RealDexRemote
                     lock (gate)
                     {
                         while (keyReports.Count > 0) { frames.WriteByte(2); var r = keyReports.Dequeue(); frames.Write(r, 0, 8); }
-                        while (mouseDirty)
+                        while (mouseFrames.Count > 0) { var f = mouseFrames.Dequeue(); frames.Write(f, 0, f.Length); }
+                        if (mouseDirty)
                         {
-                            // split big moves into what fits in one report
-                            int sx = Clamp(dx, 32767), sy = Clamp(dy, 32767), sw = Clamp(wheel, 127), sh = Clamp(hwheel, 127);
-                            dx -= sx; dy -= sy; wheel -= sw; hwheel -= sh;
-                            frames.WriteByte(1);
-                            frames.WriteByte((byte)buttons);
-                            frames.WriteByte((byte)(sx & 0xFF)); frames.WriteByte((byte)((sx >> 8) & 0xFF));
-                            frames.WriteByte((byte)(sy & 0xFF)); frames.WriteByte((byte)((sy >> 8) & 0xFF));
-                            frames.WriteByte((byte)(sbyte)sw);
-                            frames.WriteByte((byte)(sbyte)sh);
-                            mouseDirty = dx != 0 || dy != 0 || wheel != 0 || hwheel != 0;
+                            var pending = new Queue<byte[]>();
+                            FlushMovement(pending);
+                            while (pending.Count > 0) { var f = pending.Dequeue(); frames.Write(f, 0, f.Length); }
+                            mouseDirty = false;
                         }
                     }
                     if (frames.Length == 0 && lastPing.ElapsedMilliseconds > 4000) frames.WriteByte(3);
@@ -389,6 +392,23 @@ namespace RealDexRemote
         }
 
         static int Clamp(int v, int max) { return v > max ? max : v < -max ? -max : v; }
+
+        /** Turn the movement collected so far into frames (big moves split to fit a report). Call inside the lock. */
+        void FlushMovement(Queue<byte[]> into)
+        {
+            while (dx != 0 || dy != 0 || wheel != 0 || hwheel != 0)
+            {
+                int sx = Clamp(dx, 32767), sy = Clamp(dy, 32767), sw = Clamp(wheel, 127), sh = Clamp(hwheel, 127);
+                dx -= sx; dy -= sy; wheel -= sw; hwheel -= sh;
+                into.Enqueue(Frame(buttons, sx, sy, sw, sh));
+            }
+        }
+
+        static byte[] Frame(int buttons, int x, int y, int w, int h)
+        {
+            return new byte[] { 1, (byte)buttons, (byte)(x & 0xFF), (byte)((x >> 8) & 0xFF),
+                (byte)(y & 0xFF), (byte)((y >> 8) & 0xFF), (byte)(sbyte)w, (byte)(sbyte)h };
+        }
     }
 
     // ------------------------------------------------------------------ grabbing the keyboard and mouse
