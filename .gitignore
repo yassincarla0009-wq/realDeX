@@ -1,0 +1,12 @@
+# build output
+out/
+*.apk
+*.idsig
+*.dex
+tools/out/
+tools/sc/
+remote/*.exe
+
+# signing key: everyone builds with their own (build.ps1 makes one)
+*.keystore
+*.jks
