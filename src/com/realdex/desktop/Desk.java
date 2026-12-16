@@ -511,6 +511,14 @@ final class Desk {
                 final float[] down = new float[2];
                 cell.setOnTouchListener((v, ev) -> {
                     if (!ev.isFromSource(android.view.InputDevice.SOURCE_MOUSE)) return false;
+                    // right-click: add to / remove from the desktop
+                    // (handled here, not with a context-click listener: that would make the tile swallow normal
+                    //  clicks, so the grid never saw them and apps didn't open)
+                    if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN
+                            && (ev.getButtonState() & android.view.MotionEvent.BUTTON_SECONDARY) != 0) {
+                        desktopMenu(v, a);
+                        return true;
+                    }
                     if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { down[0] = ev.getRawX(); down[1] = ev.getRawY(); }
                     else if (ev.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
                             && Math.hypot(ev.getRawX() - down[0], ev.getRawY() - down[1]) > dp(10)) {
@@ -519,8 +527,6 @@ final class Desk {
                     }
                     return false;
                 });
-                // right-click: add to / remove from the desktop
-                cell.setOnContextClickListener(v -> { desktopMenu(v, a); return true; });
                 return cell;
             }
         };
