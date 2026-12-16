@@ -202,6 +202,8 @@ public class CornerService extends AccessibilityService {
                 fxs.put(displayId, new WindowFx(v.getContext(), displayId, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY));
             }
             trackWindows(displayId, all.valueAt(i), d);
+            java.util.Map<Integer, Tracked> nowTracked = tracked.get(displayId);
+            DesktopActivity.appsShowing(nowTracked != null && !nowTracked.isEmpty());
 
             // taskbar + Start menu live here, so they survive the desktop activity being killed
             TaskbarHost tb = taskbars.get(displayId);

@@ -71,6 +71,22 @@ public class DesktopActivity extends Activity {
         });
     }
 
+    /**
+     * While app windows are showing on the TV, the desktop doesn't take focus, so clicking the wallpaper or an
+     * icon can't pull it in front of them (on a PC the desktop stays behind). When it's on its own it takes focus
+     * normally; otherwise a key press with nothing to type into makes Android report "isn't responding".
+     * The always-on service calls this whenever the windows on the TV change.
+     */
+    static void appsShowing(boolean showing) {
+        DesktopActivity a = current.get();
+        if (a == null || a.isDestroyed()) return;
+        a.handler.post(() -> {
+            boolean focusable = (a.getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0;
+            if (showing && focusable) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+            else if (!showing && !focusable) a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        });
+    }
+
     /** "Stop desktop": close it (the TV goes back to mirroring the phone). */
     static void finishIfAlive() {
         DesktopActivity a = current.get();
@@ -105,9 +121,7 @@ public class DesktopActivity extends Activity {
         super.onCreate(saved);
         if (Session.off(this)) { finishAndRemoveTask(); return; }   // realDeX is switched off in the app
         Session.start(this);
-        // The desktop never takes focus: clicking the wallpaper or an icon must not pull the desktop in front of
-        // the open windows (on a PC the desktop always stays behind). Clicks still work, focus just stays put.
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+
         current = new java.lang.ref.WeakReference<>(this);
         Display display = getDisplay();
         desk = new Desk(this, display.getDisplayId());
